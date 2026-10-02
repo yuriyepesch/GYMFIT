@@ -135,4 +135,78 @@ public class UsuarioDAO {
             return false;
         }
     }
+ // BUSCAR USUARIO PARA INICIO DE SESIÓN
+    public Usuario buscarPorCredenciales(String correo, String contrasena) {
+
+        String sql = """
+            SELECT id_usuario, nombre, correo, contraseña, id_plan
+            FROM usuarios
+            WHERE correo = ? AND contraseña = ?
+        """;
+
+        try (Connection conexion = ConexionBD.conectar();
+             PreparedStatement statement = conexion.prepareStatement(sql)) {
+
+            statement.setString(1, correo);
+            statement.setString(2, contrasena);
+
+            try (ResultSet resultado = statement.executeQuery()) {
+
+                if (resultado.next()) {
+
+                    return new Usuario(
+                        resultado.getInt("id_usuario"),
+                        resultado.getString("nombre"),
+                        resultado.getString("correo"),
+                        resultado.getString("contraseña"),
+                        resultado.getInt("id_plan")
+                    );
+                }
+            }
+
+        } catch (SQLException e) {
+
+            System.out.println("Error al buscar usuario:");
+            System.out.println(e.getMessage());
+        }
+
+        return null;
+    }
+public Usuario buscarPorCorreo(String correo) {
+
+    String sql = """
+        SELECT id_usuario, nombre, correo, contraseña, id_plan
+        FROM usuarios
+        WHERE correo = ?
+    """;
+
+    try (
+        Connection conexion = ConexionBD.conectar();
+        PreparedStatement statement = conexion.prepareStatement(sql)
+    ) {
+
+        statement.setString(1, correo);
+
+        try (ResultSet resultado = statement.executeQuery()) {
+
+            if (resultado.next()) {
+
+                return new Usuario(
+                    resultado.getInt("id_usuario"),
+                    resultado.getString("nombre"),
+                    resultado.getString("correo"),
+                    resultado.getString("contraseña"),
+                    resultado.getInt("id_plan")
+                );
+            }
+        }
+
+    } catch (SQLException e) {
+
+        System.out.println("Error al buscar usuario por correo:");
+        System.out.println(e.getMessage());
+    }
+
+    return null;
+}
 }

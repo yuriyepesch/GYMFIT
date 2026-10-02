@@ -1,0 +1,13 @@
+EVIDENCIA GA7-220501096-AA2-EV01
+
+Proyecto: GYMFIT
+
+Repositorio GitHub:
+https://github.com/yuriyepesch/GYMFIT
+
+Aprendiz:
+Yurianis Yepes
+
+Evidencia:
+GA7-220501096-AA2-EV01
+Codificación de módulos del software
