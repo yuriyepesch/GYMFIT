@@ -73,7 +73,4 @@ de una reserva de clase.
 
 https://github.com/yuriyepesch/GYMFIT
 
-## 9. Evidencia formativa
 
-GA7-220501096-AA4-EV03
-Componente front-end del proyecto formativo y proyectos de clase.
