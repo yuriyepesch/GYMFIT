@@ -222,13 +222,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnReserva =
         document.getElementById("btnReserva");
 
+    const solicitarReserva = () => {
+        if (!sessionStorage.getItem("gymfitToken")) {
+            showToast("Debes iniciar sesión para reservar una clase.");
+            openModal(modalLogin);
+            return;
+        }
+        openModal(modalReserva);
+    };
+
     if (btnReserva) {
-
-        btnReserva.addEventListener(
-            "click",
-            () => openModal(modalReserva)
-        );
-
+        btnReserva.addEventListener("click", solicitarReserva);
     }
 
     // ============================
@@ -239,12 +243,10 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("btnLogin");
 
     if (btnLogin) {
-
         btnLogin.addEventListener(
             "click",
             () => openModal(modalLogin)
         );
-
     }
 
     // ============================
@@ -254,26 +256,16 @@ document.addEventListener("DOMContentLoaded", () => {
     document
         .querySelectorAll(".reservar-clase")
         .forEach((button) => {
+            button.addEventListener("click", () => {
+                const campoClase =
+                    document.getElementById("clase");
 
-            button.addEventListener(
-                "click",
-                () => {
-
-                    const campoClase =
-                        document.getElementById("clase");
-
-                    if (campoClase) {
-
-                        campoClase.value =
-                            button.dataset.clase;
-
-                    }
-
-                    openModal(modalReserva);
-
+                if (campoClase) {
+                    campoClase.value = button.dataset.clase;
                 }
-            );
 
+                solicitarReserva();
+            });
         });
 
     // ============================
@@ -342,39 +334,28 @@ document.addEventListener("DOMContentLoaded", () => {
     // ============================
 
     const formReserva =
-    document.getElementById("formReserva");
+        document.getElementById("formReserva");
 
-if (formReserva) {
-
-    formReserva.addEventListener(
-        "submit",
-        async (event) => {
-
+    if (formReserva) {
+        formReserva.addEventListener("submit", async (event) => {
             event.preventDefault();
 
             if (!formReserva.checkValidity()) {
-
                 formReserva.reportValidity();
-
                 return;
             }
 
-            const nombre =
-                document
-                    .getElementById("reservaNombre")
-                    .value
-                    .trim();
+            const token = sessionStorage.getItem("gymfitToken");
 
-            const correo =
-                document
-                    .getElementById("reservaCorreo")
-                    .value
-                    .trim();
+            if (!token) {
+                showToast("Debes iniciar sesión para reservar.");
+                closeModal(modalReserva);
+                openModal(modalLogin);
+                return;
+            }
 
             const clase =
-                document
-                    .getElementById("clase")
-                    .value;
+                document.getElementById("clase").value;
 
             const clases = {
                 "CrossFit": 1,
@@ -384,106 +365,63 @@ if (formReserva) {
 
             const idClase = clases[clase];
 
+            if (!idClase) {
+                showToast("Selecciona una clase válida.");
+                return;
+            }
+
+            const reserva = {
+                idClase: idClase,
+                fechaReserva: new Date().toISOString().split("T")[0]
+            };
+
             try {
-
-                // Buscar usuario por correo
-                const respuestaUsuarios =
-                    await fetch(
-                        `${API_URL}/api/usuarios`
-                    );
-
-                if (!respuestaUsuarios.ok) {
-
-                    throw new Error(
-                        "No fue posible consultar los usuarios."
-                    );
-                }
-
-                const usuarios =
-                    await respuestaUsuarios.json();
-
-                const usuario =
-                    usuarios.find(
-                        (u) =>
-                            u.correo.toLowerCase() ===
-                            correo.toLowerCase()
-                    );
-
-                if (!usuario) {
-
-                    showToast(
-                        "No encontramos una cuenta con ese correo."
-                    );
-
-                    return;
-                }
-
-                const reserva = {
-
-                    idUsuario: usuario.idUsuario,
-
-                    idClase: idClase,
-
-                    fechaReserva:
-                        new Date()
-                            .toISOString()
-                            .split("T")[0]
-                };
-
-                const response =
-                    await fetch(
-                        `${API_URL}/api/reservas`,
-                        {
-                            method: "POST",
-
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body:
-                                JSON.stringify(reserva)
-                        }
-                    );
-
-                const mensaje =
-                    await response.text();
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        mensaje ||
-                        `Error HTTP: ${response.status}`
-                    );
-                }
-
-                console.log(
-                    "Respuesta del backend:",
-                    mensaje
+                const response = await fetch(
+                    `${API_URL}/api/reservas`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify(reserva)
+                    }
                 );
 
+                const datos = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        sessionStorage.removeItem("gymfitToken");
+                        sessionStorage.removeItem("gymfitNombre");
+                        sessionStorage.removeItem("gymfitCorreo");
+                        closeModal(modalReserva);
+                        openModal(modalLogin);
+                    }
+
+                    throw new Error(
+                        datos.mensaje || `Error HTTP: ${response.status}`
+                    );
+                }
+
+                const nombre =
+                    sessionStorage.getItem("gymfitNombre") || "Usuario";
+
                 showToast(
+                    datos.mensaje ||
                     `Reserva registrada correctamente para ${nombre}: ${clase}.`
                 );
 
                 formReserva.reset();
-
                 closeModal(modalReserva);
 
             } catch (error) {
-
-                console.error(
-                    "Error al registrar reserva:",
-                    error
-                );
-
-                showToast(
-                    "No fue posible registrar la reserva."
-                );
+                console.error("Error al registrar reserva:", error);
+                showToast(error.message || "No fue posible registrar la reserva.");
             }
-        }
-    );
-}
+        });
+    }
+
     // ============================
     // INICIO DE SESIÓN
     // ============================
@@ -492,100 +430,68 @@ if (formReserva) {
         document.getElementById("formLogin");
 
     if (formLogin) {
+        formLogin.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-        formLogin.addEventListener(
-            "submit",
-            async (event) => {
-
-                event.preventDefault();
-
-                if (!formLogin.checkValidity()) {
-
-                    formLogin.reportValidity();
-
-                    return;
-
-                }
-
-                const correo =
-                    document
-                        .getElementById("loginCorreo")
-                        .value
-                        .trim();
-
-                const contrasena =
-                    document
-                        .getElementById("loginPassword")
-                        .value;
-
-                try {
-
-                    const respuesta =
-                        await fetch(
-                            `${API_URL}/api/login`,
-                            {
-                                method: "POST",
-
-                                headers: {
-                                    "Content-Type":
-                                        "application/json"
-                                },
-
-                                body: JSON.stringify({
-                                    correo: correo,
-                                    contrasena: contrasena
-                                })
-                            }
-                        );
-
-                    const mensaje =
-                        await respuesta.text();
-
-                    if (!respuesta.ok) {
-
-                        throw new Error(
-                            `Error HTTP: ${respuesta.status}`
-                        );
-
-                    }
-
-                    if (
-                        mensaje ===
-                        "Inicio de sesión correcto"
-                    ) {
-
-                        showToast(
-                            "¡Inicio de sesión correcto!"
-                        );
-
-                        formLogin.reset();
-
-                        closeModal(modalLogin);
-
-                    } else {
-
-                        showToast(
-                            mensaje
-                        );
-
-                    }
-
-                } catch (error) {
-
-                    console.error(
-                        "Error al iniciar sesión:",
-                        error
-                    );
-
-                    showToast(
-                        "No fue posible conectar con el servidor."
-                    );
-
-                }
-
+            if (!formLogin.checkValidity()) {
+                formLogin.reportValidity();
+                return;
             }
-        );
 
+            const correo =
+                document.getElementById("loginCorreo").value.trim();
+
+            const contrasena =
+                document.getElementById("loginPassword").value;
+
+            try {
+                const respuesta = await fetch(
+                    `${API_URL}/api/login`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            correo: correo,
+                            contrasena: contrasena
+                        })
+                    }
+                );
+
+                const datos = await respuesta.json().catch(() => ({}));
+
+                if (!respuesta.ok) {
+                    throw new Error(
+                        datos.mensaje || "Correo o contraseña incorrectos."
+                    );
+                }
+
+                if (!datos.token) {
+                    throw new Error("El servidor no devolvió el token de acceso.");
+                }
+
+                sessionStorage.setItem("gymfitToken", datos.token);
+                sessionStorage.setItem("gymfitNombre", datos.nombre || "");
+                sessionStorage.setItem("gymfitCorreo", datos.correo || correo);
+
+                const campoNombre =
+                    document.getElementById("reservaNombre");
+                const campoCorreo =
+                    document.getElementById("reservaCorreo");
+
+                if (campoNombre) campoNombre.value = datos.nombre || "";
+                if (campoCorreo) campoCorreo.value = datos.correo || correo;
+
+                showToast("¡Inicio de sesión correcto!");
+                formLogin.reset();
+                closeModal(modalLogin);
+
+            } catch (error) {
+                console.error("Error al iniciar sesión:", error);
+                showToast(error.message || "No fue posible conectar con el servidor.");
+            }
+        });
     }
 
     // ============================
@@ -596,116 +502,77 @@ if (formReserva) {
         document.getElementById("formRegistro");
 
     if (formRegistro) {
+        formRegistro.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-        formRegistro.addEventListener(
-            "submit",
-            async (event) => {
-
-                event.preventDefault();
-                console.log("FORMULARIO REGISTRO EJECUTADO");
-
-                if (!formRegistro.checkValidity()) {
-
-                    formRegistro.reportValidity();
-
-                    return;
-
-                }
-
-                const nombre =
-                    document
-                        .getElementById("registroNombre")
-                        .value
-                        .trim();
-
-                const correo =
-                    document
-                        .getElementById("registroCorreo")
-                        .value
-                        .trim();
-
-                const contrasena =
-                    document
-                        .getElementById("registroPassword")
-                        .value;
-
-                const idPlan =
-                    Number(
-                        document
-                            .getElementById("registroPlan")
-                            .value
-                    );
-
-                const usuario = {
-
-                    nombre: nombre,
-
-                    correo: correo,
-
-                    contrasena: contrasena,
-
-                    idPlan: idPlan
-
-                };
-
-                try {
-
-                    const response =
-                        await fetch(
-                            `${API_URL}/api/usuarios`,
-                            {
-                                method: "POST",
-
-                                headers: {
-                                    "Content-Type":
-                                        "application/json"
-                                },
-
-                                body:
-                                    JSON.stringify(usuario)
-
-                            }
-                        );
-
-                    const mensaje =
-                        await response.text();
-
-                    if (!response.ok) {
-
-                        throw new Error(
-                            mensaje ||
-                            `Error HTTP: ${response.status}`
-                        );
-
-                    }
-
-                    console.log(
-                        "Respuesta del backend:",
-                        mensaje
-                    );
-
-                    showToast(
-                        "Cuenta creada correctamente."
-                    );
-
-                    formRegistro.reset();
-
-                } catch (error) {
-
-                    console.error(
-                        "Error al registrar usuario:",
-                        error
-                    );
-
-                    showToast(
-                        "No fue posible crear la cuenta."
-                    );
-
-                }
-
+            if (!formRegistro.checkValidity()) {
+                formRegistro.reportValidity();
+                return;
             }
-        );
 
+            const nombre =
+                document.getElementById("registroNombre").value.trim();
+
+            const correo =
+                document.getElementById("registroCorreo").value.trim();
+
+            const contrasena =
+                document.getElementById("registroPassword").value;
+
+            const idPlan =
+                Number(document.getElementById("registroPlan").value);
+
+            const usuario = {
+                nombre: nombre,
+                correo: correo,
+                contrasena: contrasena,
+                idPlan: idPlan
+            };
+
+            try {
+                const response = await fetch(
+                    `${API_URL}/api/usuarios`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(usuario)
+                    }
+                );
+
+                const datos = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(
+                        datos.mensaje || `Error HTTP: ${response.status}`
+                    );
+                }
+
+                if (!datos.token) {
+                    throw new Error("La cuenta se creó, pero el servidor no devolvió el token.");
+                }
+
+                sessionStorage.setItem("gymfitToken", datos.token);
+                sessionStorage.setItem("gymfitNombre", datos.nombre || nombre);
+                sessionStorage.setItem("gymfitCorreo", datos.correo || correo);
+
+                const campoNombre =
+                    document.getElementById("reservaNombre");
+                const campoCorreo =
+                    document.getElementById("reservaCorreo");
+
+                if (campoNombre) campoNombre.value = datos.nombre || nombre;
+                if (campoCorreo) campoCorreo.value = datos.correo || correo;
+
+                showToast("Cuenta creada correctamente. Ya has iniciado sesión.");
+                formRegistro.reset();
+
+            } catch (error) {
+                console.error("Error al registrar usuario:", error);
+                showToast(error.message || "No fue posible crear la cuenta.");
+            }
+        });
     }
 
     // ============================
