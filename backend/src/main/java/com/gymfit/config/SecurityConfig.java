@@ -77,6 +77,7 @@ public class SecurityConfig {
 
         config.setAllowedOrigins(List.of(
             "https://ga10-aa3-ev01-despliegue.netlify.app",
+            "https://gymfit-gq8n.netlify.app",
             "https://solid-palm-tree-jr7rv97qggr7hvg-5500.app.github.dev"
         ));
 

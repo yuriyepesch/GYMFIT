@@ -16,8 +16,9 @@ public class CorsConfig {
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/api/**")
                         .allowedOrigins(
-                            "https://solid-palm-tree-jr7rv97qggr7hvg-5500.app.github.dev",
-                            "https://ga10-aa3-ev01-despliegue.netlify.app"
+                           "https://solid-palm-tree-jr7rv97qggr7hvg-5500.app.github.dev",
+                            "https://ga10-aa3-ev01-despliegue.netlify.app",
+                            "https://gymfit-gq8n.netlify.app"
                         )
                         .allowedMethods(
                             "GET",

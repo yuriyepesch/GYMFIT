@@ -246,18 +246,61 @@ if (sessionStorage.getItem("gymfitToken")) {
     }
 
     // ============================
-    // ABRIR LOGIN
-    // ============================
+   // ESTADO DE SESIÓN Y CERRAR SESIÓN
+// ============================
 
-    const btnLogin =
-        document.getElementById("btnLogin");
+const btnLogin = document.getElementById("btnLogin");
+const saludoUsuario = document.getElementById("saludoUsuario");
 
-    if (btnLogin) {
-        btnLogin.addEventListener(
-            "click",
-            () => openModal(modalLogin)
-        );
+const actualizarEstadoSesion = () => {
+    const token = sessionStorage.getItem("gymfitToken");
+    const nombre = sessionStorage.getItem("gymfitNombre");
+
+    if (token) {
+        document.body.classList.add("authenticated");
+
+        if (saludoUsuario) {
+            saludoUsuario.textContent = `Hola, ${nombre || "usuario"}`;
+            saludoUsuario.hidden = false;
+        }
+
+        if (btnLogin) {
+            btnLogin.textContent = "Cerrar sesión";
+        }
+    } else {
+        document.body.classList.remove("authenticated");
+
+        if (saludoUsuario) {
+            saludoUsuario.hidden = true;
+        }
+
+        if (btnLogin) {
+            btnLogin.textContent = "Iniciar Sesión";
+        }
     }
+};
+
+actualizarEstadoSesion();
+
+if (btnLogin) {
+    btnLogin.addEventListener("click", () => {
+
+        if (sessionStorage.getItem("gymfitToken")) {
+            sessionStorage.removeItem("gymfitToken");
+            sessionStorage.removeItem("gymfitNombre");
+            sessionStorage.removeItem("gymfitCorreo");
+
+            actualizarEstadoSesion();
+
+            showToast("Has cerrado sesión correctamente.");
+            openModal(modalLogin);
+
+        } else {
+            openModal(modalLogin);
+        }
+
+    });
+}
 
     // ============================
     // RESERVAR UNA CLASE
@@ -491,6 +534,7 @@ document.addEventListener("keydown", (event) => {
                 if (campoCorreo) campoCorreo.value = datos.correo || correo;
 
             document.body.classList.add("authenticated");
+            actualizarEstadoSesion();
 
             showToast("¡Inicio de sesión correcto!");
             formLogin.reset();
@@ -577,6 +621,7 @@ document.addEventListener("keydown", (event) => {
                 if (campoCorreo) campoCorreo.value = datos.correo || correo;
 
                 document.body.classList.add("authenticated");
+                actualizarEstadoSesion();
 
     showToast("Cuenta creada correctamente. Ya has iniciado sesión.");
     formRegistro.reset();
@@ -667,58 +712,57 @@ document.addEventListener("keydown", (event) => {
         });
 
     // ============================
-    document
+   // ============================
+// ELEGIR PLAN
+// ============================
+
+document
     .querySelectorAll(".elegir-plan")
     .forEach((button) => {
 
-        button.addEventListener(
-            "click",
-            () => {
+        button.addEventListener("click", () => {
 
-                const plan =
-                    button.dataset.plan;
+            const plan = button.dataset.plan;
+            const token = sessionStorage.getItem("gymfitToken");
 
-                const registroPlan =
-                    document.getElementById("registroPlan");
-
-                // Convertir el nombre del plan
-                // al ID utilizado por la base de datos
-                const planes = {
-                    "Básico": "1",
-                    "Premium": "2",
-                    "VIP": "3"
-                };
-
-                if (registroPlan && planes[plan]) {
-
-                    registroPlan.value =
-                        planes[plan];
-
-                }
-
-                // Abrir el formulario de inicio de sesión
-                // y creación de cuenta
-                openModal(modalLogin);
-
-                // Llevar al usuario hasta Crear cuenta
-                const formRegistro =
-                    document.getElementById("formRegistro");
-
-                if (formRegistro) {
-
-                    setTimeout(() => {
-
-                        formRegistro.scrollIntoView({
-                            behavior: "smooth",
-                            block: "start"
-                        });
-
-                    }, 200);
-
-                }
-
+            // Si ya inició sesión, no volver a pedir acceso
+            if (token) {
+                showToast(
+                    "Ya tienes una sesión iniciada. Tu plan actual está asociado a tu cuenta."
+                );
+                return;
             }
-        );
+
+            // Relacionar el plan con su ID
+            const planes = {
+                "Básico": "1",
+                "Premium": "2",
+                "VIP": "3"
+            };
+
+            const registroPlan =
+                document.getElementById("registroPlan");
+
+            if (registroPlan && planes[plan]) {
+                registroPlan.value = planes[plan];
+            }
+
+            // Abrir el formulario para crear una cuenta
+            openModal(modalLogin);
+
+            const formRegistro =
+                document.getElementById("formRegistro");
+
+            if (formRegistro) {
+                setTimeout(() => {
+                    formRegistro.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+                }, 200);
+            }
+
+        });
 
     });
-    });
+});
