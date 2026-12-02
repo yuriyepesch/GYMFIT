@@ -555,3 +555,9 @@ footer p {
         bottom: 16px;
     }
 }
+/* GYMFIT: acceso obligatorio */
+body:not(.authenticated) .header,
+body:not(.authenticated) main,
+body:not(.authenticated) footer {
+    display: none !important;
+}

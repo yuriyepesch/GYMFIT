@@ -214,6 +214,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const modalLogin =
         document.getElementById("modalLogin");
+    // ============================
+// CONTROL DE ACCESO
+// ============================
+
+if (sessionStorage.getItem("gymfitToken")) {
+    document.body.classList.add("authenticated");
+} else {
+    document.body.classList.remove("authenticated");
+    openModal(modalLogin);
+}    
 
     // ============================
     // ABRIR RESERVA
@@ -269,66 +279,63 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
     // ============================
-    // CERRAR MODALES
-    // ============================
+ // ============================
+// CERRAR MODALES
+// ============================
 
-    document
-        .querySelectorAll("[data-close-modal]")
-        .forEach((button) => {
+document
+    .querySelectorAll("[data-close-modal]")
+    .forEach((button) => {
+        button.addEventListener("click", () => {
+            const modal = button.closest(".modal");
 
-            button.addEventListener(
-                "click",
-                () => {
-
-                    closeModal(
-                        button.closest(".modal")
-                    );
-
-                }
-            );
-
-        });
-
-    [modalReserva, modalLogin]
-        .filter(Boolean)
-        .forEach((modal) => {
-
-            modal.addEventListener(
-                "click",
-                (event) => {
-
-                    if (event.target === modal) {
-                        closeModal(modal);
-                    }
-
-                }
-            );
-
-        });
-
-    // ============================
-    // CERRAR CON ESC
-    // ============================
-
-    document.addEventListener(
-        "keydown",
-        (event) => {
-
-            if (event.key === "Escape") {
-
-                document
-                    .querySelectorAll(".modal.open")
-                    .forEach((modal) => {
-
-                        closeModal(modal);
-
-                    });
-
+            if (
+                modal === modalLogin &&
+                !document.body.classList.contains("authenticated")
+            ) {
+                return;
             }
 
-        }
-    );
+            closeModal(modal);
+        });
+    });
 
+[modalReserva, modalLogin]
+    .filter(Boolean)
+    .forEach((modal) => {
+        modal.addEventListener("click", (event) => {
+            if (event.target !== modal) return;
+
+            if (
+                modal === modalLogin &&
+                !document.body.classList.contains("authenticated")
+            ) {
+                return;
+            }
+
+            closeModal(modal);
+        });
+    });
+
+    // ============================
+    // ============================
+// CERRAR CON ESC
+// ============================
+
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+
+    document.querySelectorAll(".modal.open").forEach((modal) => {
+        if (
+            modal === modalLogin &&
+            !document.body.classList.contains("authenticated")
+        ) {
+            return;
+        }
+
+        closeModal(modal);
+    });
+});
     // ============================
     // RESERVA DE CLASE
     // ============================
@@ -483,9 +490,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (campoNombre) campoNombre.value = datos.nombre || "";
                 if (campoCorreo) campoCorreo.value = datos.correo || correo;
 
-                showToast("¡Inicio de sesión correcto!");
-                formLogin.reset();
-                closeModal(modalLogin);
+            document.body.classList.add("authenticated");
+
+            showToast("¡Inicio de sesión correcto!");
+            formLogin.reset();
+            closeModal(modalLogin);
+
+            window.scrollTo(0, 0);
 
             } catch (error) {
                 console.error("Error al iniciar sesión:", error);
@@ -565,8 +576,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (campoNombre) campoNombre.value = datos.nombre || nombre;
                 if (campoCorreo) campoCorreo.value = datos.correo || correo;
 
-                showToast("Cuenta creada correctamente. Ya has iniciado sesión.");
-                formRegistro.reset();
+                document.body.classList.add("authenticated");
+
+    showToast("Cuenta creada correctamente. Ya has iniciado sesión.");
+    formRegistro.reset();
+    closeModal(modalLogin);
+
+    window.scrollTo(0, 0);
 
             } catch (error) {
                 console.error("Error al registrar usuario:", error);
