@@ -1,0 +1,17 @@
+# Credenciales y variables de entorno
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Archivos generados por Maven
+**/target/
+
+# Copias de seguridad
+*.backup
+*.backup-*
+*.bak
+*.bak-*
+
+# Paquetes de evidencias locales
+/*.zip

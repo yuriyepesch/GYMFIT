@@ -23,54 +23,60 @@ public class ConexionBD {
 
         Properties propiedades = new Properties();
 
-        try {
-            Path archivoEnv = Path.of(".env");
+        // Cargar .env si existe (entorno local)
+        Path archivoEnv = Path.of(".env");
 
-            if (!Files.exists(archivoEnv)) {
-                System.out.println("No se encontró el archivo .env");
-                return;
-            }
-
+        if (Files.exists(archivoEnv)) {
             try (InputStream input = Files.newInputStream(archivoEnv)) {
                 propiedades.load(input);
+            } catch (IOException e) {
+                System.err.println("Error al leer el archivo .env");
             }
-
-            URL = propiedades.getProperty("GYMFIT_DB_URL");
-            USUARIO = propiedades.getProperty("GYMFIT_DB_USER");
-            CONTRASENA = propiedades.getProperty("GYMFIT_DB_PASSWORD");
-
-            System.out.println("Variables de conexión cargadas.");
-
-        } catch (IOException e) {
-            System.out.println("Error al leer el archivo .env");
-            e.printStackTrace();
         }
+
+        // Las variables del sistema tienen prioridad sobre .env
+        URL = obtenerVariable("GYMFIT_DB_URL", propiedades);
+        USUARIO = obtenerVariable("GYMFIT_DB_USER", propiedades);
+        CONTRASENA = obtenerVariable("GYMFIT_DB_PASSWORD", propiedades);
+
+        if (URL != null && USUARIO != null && CONTRASENA != null) {
+            System.out.println("Configuración de base de datos cargada.");
+        } else {
+            System.err.println("Faltan variables de configuración de la base de datos.");
+        }
+    }
+
+    private static String obtenerVariable(String nombre, Properties propiedades) {
+
+        String valor = System.getenv(nombre);
+
+        if (valor == null || valor.isBlank()) {
+            valor = propiedades.getProperty(nombre);
+        }
+
+        return (valor == null || valor.isBlank()) ? null : valor.trim();
     }
 
     public static Connection conectar() {
 
+        if (URL == null || USUARIO == null || CONTRASENA == null) {
+            System.err.println("No se puede conectar: faltan variables de configuración.");
+            return null;
+        }
+
         try {
-
-            if (URL == null || USUARIO == null || CONTRASENA == null) {
-                System.out.println("Faltan variables de conexión en el archivo .env");
-                return null;
-            }
-
             Connection conexion = DriverManager.getConnection(
-                    URL,
-                    USUARIO,
-                    CONTRASENA
+                URL,
+                USUARIO,
+                CONTRASENA
             );
 
             System.out.println("Conexión a la base de datos exitosa.");
-
             return conexion;
 
         } catch (SQLException e) {
-
-            System.out.println("Error al conectar con la base de datos.");
-            System.out.println(e.getMessage());
-
+            System.err.println("Error al conectar con la base de datos.");
+            System.err.println(e.getMessage());
             return null;
         }
     }
@@ -80,15 +86,12 @@ public class ConexionBD {
         Connection conexion = conectar();
 
         if (conexion != null) {
-
-            System.out.println(
-                "¡GYMFIT está conectado a Aiven correctamente!"
-            );
+            System.out.println("¡GYMFIT está conectado a Aiven correctamente!");
 
             try {
                 conexion.close();
             } catch (SQLException e) {
-                e.printStackTrace();
+                System.err.println("Error al cerrar la conexión.");
             }
         }
     }
