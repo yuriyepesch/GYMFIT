@@ -5,7 +5,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    const API_URL = "https://solid-palm-tree-jr7rv97qggr7hvg-8080.app.github.dev";
+    const API_URL = "https://gymfit-production-e9bf9601.up.railway.app";
 
     const navbar = document.querySelector(".navbar");
     const menu = document.getElementById("menuPrincipal");
